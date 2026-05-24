@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Externalities: Tax and Subsidy Interactive Tool</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, Arial, sans-serif;
+      background: linear-gradient(135deg, #eef5ff, #fff7ed);
+      color: #172033;
+    }
+    header {
+      padding: 22px 28px;
+      background: rgba(255,255,255,0.88);
+      border-bottom: 1px solid #e5e7eb;
+      backdrop-filter: blur(8px);
+    }
+    h1 { margin: 0; font-size: 26px; }
+    .subtitle { margin-top: 6px; color: #5b6475; font-size: 15px; }
+    .wrap {
+      max-width: 1250px;
+      margin: 24px auto;
+      padding: 0 18px;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 20px;
+    }
+    .panel, .chart-card, .notes {
+      background: rgba(255,255,255,0.94);
+      border: 1px solid #e5e7eb;
+      border-radius: 22px;
+      box-shadow: 0 12px 28px rgba(15,23,42,0.08);
+    }
+    .panel { padding: 18px; }
+    .control-group { margin-bottom: 18px; }
+    .control-title {
+      font-weight: 800;
+      margin-bottom: 9px;
+      font-size: 14px;
+      color: #334155;
+    }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    button {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      border-radius: 14px;
+      padding: 10px 8px;
+      font-weight: 750;
+      cursor: pointer;
+      transition: 0.18s;
+      color: #334155;
+    }
+    button:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(15,23,42,0.08); }
+    button.active { background: #1e293b; color: white; border-color: #1e293b; }
+    label {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 6px;
+    }
+    input[type="range"] { width: 100%; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #0f172a;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .status {
+      padding: 13px;
+      border-radius: 16px;
+      font-weight: 850;
+      line-height: 1.35;
+      margin-top: 14px;
+    }
+    .status.good { background: #dcfce7; color: #166534; }
+    .status.low { background: #fef3c7; color: #92400e; }
+    .status.high { background: #fee2e2; color: #991b1b; }
+    .chart-card { padding: 14px; }
+    svg { width: 100%; height: 640px; display: block; }
+    .axis { stroke: #111827; stroke-width: 2.2; }
+    .grid { stroke: #e5e7eb; stroke-width: 1; }
+    .private { stroke: #2563eb; stroke-width: 4; fill: none; }
+    .social { stroke: #dc2626; stroke-width: 4; fill: none; }
+    .policy { stroke: #16a34a; stroke-width: 4; fill: none; stroke-dasharray: 8 6; }
+    .guide { stroke: #64748b; stroke-width: 1.6; stroke-dasharray: 5 5; }
+    .label { font-size: 14px; font-weight: 850; fill: #1f2937; }
+    .small-label { font-size: 12px; font-weight: 750; fill: #475569; }
+    .point { stroke: white; stroke-width: 3; }
+    .dwl { fill: rgba(220,38,38,0.27); stroke: rgba(220,38,38,0.9); stroke-width: 2; }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 6px 10px 12px;
+      font-size: 13px;
+      color: #334155;
+      font-weight: 700;
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .key { width: 18px; height: 4px; border-radius: 10px; display: inline-block; }
+    .blue { background:#2563eb; } .red { background:#dc2626; } .green { background:#16a34a; }
+    .notes {
+      grid-column: 1 / -1;
+      padding: 18px 22px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .note-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 14px;
+      line-height: 1.45;
+      font-size: 14px;
+    }
+    .note-box b { color:#0f172a; }
+    @media (max-width: 900px) {
+      .wrap { grid-template-columns: 1fr; }
+      .notes { grid-template-columns: 1fr; }
+      svg { height: 520px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Externalities: Tax and Subsidy Interactive Tool</h1>
+    <div class="subtitle">One graph for negative externality and one graph for positive externality. Production and consumption are analysed using the same diagram.</div>
+  </header>
+
+  <main class="wrap">
+    <section class="panel">
+      <div class="control-group">
+        <div class="control-title">1. Choose externality</div>
+        <div class="btn-row">
+          <button id="negBtn" class="active">Negative Externality</button>
+          <button id="posBtn">Positive Externality</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label>External cost / benefit gap <span class="pill" id="gapVal">30</span></label>
+        <input id="gap" type="range" min="10" max="55" value="30" />
+      </div>
+
+      <div class="control-group">
+        <label>Policy strength: tax / subsidy <span class="pill" id="policyVal">30</span></label>
+        <input id="policy" type="range" min="0" max="80" value="30" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-title">2. Quick policy presets</div>
+        <div class="btn-row">
+          <button id="tooLittle">Too Little</button>
+          <button id="correct">Correct</button>
+          <button id="tooMuch">Too Much</button>
+          <button id="reset">Reset</button>
+        </div>
+      </div>
+
+      <div id="status" class="status good"></div>
+    </section>
+
+    <section class="chart-card">
+      <svg id="svg" viewBox="0 0 860 640" role="img" aria-label="Externality diagram"></svg>
+      <div class="legend">
+        <span><i class="key blue"></i>Private curve</span>
+        <span><i class="key red"></i>Social curve</span>
+        <span><i class="key green"></i>Policy-adjusted curve</span>
+        <span>Red shaded area = remaining / new welfare loss</span>
+      </div>
+    </section>
+
+    <section class="notes">
+      <div class="note-box" id="caseNote"></div>
+      <div class="note-box" id="policyNote"></div>
+      <div class="note-box" id="evalNote"></div>
+    </section>
+  </main>
+
+  <script>
+    const state = { externality: 'negative', gap: 30, policy: 30 };
+
+    const svg = document.getElementById('svg');
+    const gap = document.getElementById('gap');
+    const policy = document.getElementById('policy');
+    const gapVal = document.getElementById('gapVal');
+    const policyVal = document.getElementById('policyVal');
+    const statusBox = document.getElementById('status');
+    const caseNote = document.getElementById('caseNote');
+    const policyNote = document.getElementById('policyNote');
+    const evalNote = document.getElementById('evalNote');
+    const $ = id => document.getElementById(id);
+
+    $('negBtn').onclick = () => { state.externality = 'negative'; syncButtons(); render(); };
+    $('posBtn').onclick = () => { state.externality = 'positive'; syncButtons(); render(); };
+    gap.oninput = e => { state.gap = +e.target.value; render(); };
+    policy.oninput = e => { state.policy = +e.target.value; render(); };
+    $('tooLittle').onclick = () => { state.policy = Math.round(state.gap * 0.45); policy.value = state.policy; render(); };
+    $('correct').onclick = () => { state.policy = state.gap; policy.value = state.policy; render(); };
+    $('tooMuch').onclick = () => { state.policy = Math.round(state.gap * 1.55); policy.value = state.policy; render(); };
+    $('reset').onclick = () => { state.gap = 30; state.policy = 30; gap.value = 30; policy.value = 30; render(); };
+
+    function syncButtons() {
+      $('negBtn').classList.toggle('active', state.externality === 'negative');
+      $('posBtn').classList.toggle('active', state.externality === 'positive');
+    }
+
+    const W = 860, H = 640;
+    const margin = { left: 80, right: 70, top: 55, bottom: 78 };
+    const plotW = W - margin.left - margin.right;
+    const plotH = H - margin.top - margin.bottom;
+    const x = q => margin.left + q / 100 * plotW;
+    const y = p => margin.top + (120 - p) / 120 * plotH;
+
+    // 45-degree style lines: same absolute slope for benefit and cost curves.
+    function benefit(q, shift = 0) { return 105 - q + shift; }
+    function cost(q, shift = 0) { return 15 + q + shift; }
+    function intersect(bShift = 0, cShift = 0) {
+      const q = (105 + bShift - 15 - cShift) / 2;
+      const p = benefit(q, bShift);
+      return { q: clamp(q, 0, 100), p: clamp(p, 0, 120) };
+    }
+    function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+
+    function path(fn) {
+      let d = '';
+      for (let q = 0; q <= 100; q += 2) {
+        const px = x(q), py = y(fn(q));
+        d += q === 0 ? `M ${px} ${py}` : ` L ${px} ${py}`;
+      }
+      return d;
+    }
+    function line(x1,y1,x2,y2,cls='guide') { return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${cls}"/>`; }
+    function circle(q,p,color) { return `<circle cx="${x(q)}" cy="${y(p)}" r="7" fill="${color}" class="point"/>`; }
+    function text(txt, px, py, cls='label', anchor='middle', rotate=0) {
+      const r = rotate ? ` transform="rotate(${rotate} ${px} ${py})"` : '';
+      return `<text x="${px}" y="${py}" class="${cls}" text-anchor="${anchor}"${r}>${txt}</text>`;
+    }
+
+    function render() {
+      syncButtons();
+      gapVal.textContent = state.gap;
+      policyVal.textContent = state.policy;
+      gap.value = state.gap;
+      policy.value = state.policy;
+
+      const g = state.gap;
+      const pol = state.policy;
+      const isNeg = state.externality === 'negative';
+      const instrument = isNeg ? 'tax' : 'subsidy';
+
+      let privateB = 0, privateC = 0, socialB = 0, socialC = 0, policyB = 0, policyC = 0;
+      let privateBLabel = 'MPB';
+      let privateCLabel = 'MPC';
+      let socialBLabel = 'MSB';
+      let socialCLabel = 'MSC';
+      let policyLabel = '';
+
+      if (isNeg) {
+        // Negative externality: external cost means MSC above MPC. A tax shifts MPC up.
+        socialC = g;
+        policyC = pol;
+        policyLabel = 'MPC + tax';
+      } else {
+        // Positive externality: external benefit means MSB above MPB. A subsidy shifts MPB up.
+        socialB = g;
+        policyB = pol;
+        policyLabel = 'MPB + subsidy';
+      }
+
+      const privEq = intersect(privateB, privateC);
+      const socEq = intersect(socialB, socialC);
+      const polEq = intersect(policyB, policyC);
+      const remaining = Math.abs(polEq.q - socEq.q);
+      const tolerance = 1.2;
+
+      let statusClass = 'good', statusText = '';
+      if (remaining <= tolerance) {
+        statusClass = 'good';
+        statusText = `Correct ${instrument}: policy quantity is close to Qs. The externality is largely internalised.`;
+      } else if ((isNeg && polEq.q > socEq.q) || (!isNeg && polEq.q < socEq.q)) {
+        statusClass = 'low';
+        statusText = `Too little ${instrument}: quantity does not move enough towards Qs. Some welfare loss remains.`;
+      } else {
+        statusClass = 'high';
+        statusText = `Too much ${instrument}: quantity moves beyond Qs and creates a new welfare loss.`;
+      }
+      statusBox.className = `status ${statusClass}`;
+      statusBox.textContent = statusText;
+
+      let html = '';
+      for (let i = 0; i <= 5; i++) {
+        const q = i * 20;
+        const p = i * 20;
+        html += line(x(q), margin.top, x(q), margin.top + plotH, 'grid');
+        html += line(margin.left, y(p), margin.left + plotW, y(p), 'grid');
+      }
+      html += line(margin.left, margin.top + plotH, margin.left + plotW + 20, margin.top + plotH, 'axis');
+      html += line(margin.left, margin.top + plotH, margin.left, margin.top - 20, 'axis');
+      html += text('Quantity', margin.left + plotW / 2, H - 22, 'label');
+      html += text('Price / Cost / Benefit', 24, margin.top + plotH / 2, 'label', 'middle', -90);
+
+      const privateBenefit = q => benefit(q, privateB);
+      const privateCost = q => cost(q, privateC);
+      const socialBenefit = q => benefit(q, socialB);
+      const socialCost = q => cost(q, socialC);
+      const policyBenefit = q => benefit(q, policyB);
+      const policyCost = q => cost(q, policyC);
+
+      const areaQ1 = Math.min(polEq.q, socEq.q);
+      const areaQ2 = Math.max(polEq.q, socEq.q);
+      const midQ = (areaQ1 + areaQ2) / 2;
+      const topFn = q => Math.max(socialBenefit(q), socialCost(q));
+      const botFn = q => Math.min(socialBenefit(q), socialCost(q));
+      if (areaQ2 - areaQ1 > 0.5) {
+        html += `<polygon class="dwl" points="${x(areaQ1)},${y(topFn(areaQ1))} ${x(areaQ2)},${y(topFn(areaQ2))} ${x(areaQ2)},${y(botFn(areaQ2))} ${x(areaQ1)},${y(botFn(areaQ1))}"/>`;
+      }
+
+      html += `<path class="private" d="${path(privateBenefit)}"/>`;
+      html += `<path class="private" d="${path(privateCost)}"/>`;
+      html += `<path class="social" d="${path(socialBenefit)}"/>`;
+      html += `<path class="social" d="${path(socialCost)}"/>`;
+      html += `<path class="policy" d="${isNeg ? path(policyCost) : path(policyBenefit)}"/>`;
+
+      [privEq, socEq, polEq].forEach(eq => {
+        html += line(x(eq.q), y(eq.p), x(eq.q), margin.top + plotH);
+        html += line(margin.left, y(eq.p), x(eq.q), y(eq.p));
+      });
+      html += circle(privEq.q, privEq.p, '#2563eb');
+      html += circle(socEq.q, socEq.p, '#dc2626');
+      html += circle(polEq.q, polEq.p, '#16a34a');
+
+      html += text('Qp', x(privEq.q), margin.top + plotH + 24, 'label');
+      html += text('Qs', x(socEq.q), margin.top + plotH + 44, 'label');
+      html += text('Q policy', x(polEq.q), margin.top + plotH + 64, 'label');
+
+      // Horizontal curve labels.
+      html += text(privateBLabel, x(89), y(privateBenefit(89)) - 8, 'label', 'middle');
+      html += text(privateCLabel, x(89), y(privateCost(89)) + 22, 'label', 'middle');
+      html += text(socialBLabel, x(69), y(socialBenefit(69)) - 10, 'label', 'middle');
+      html += text(socialCLabel, x(69), y(socialCost(69)) + 24, 'label', 'middle');
+      if (isNeg) html += text(policyLabel, x(48), y(policyCost(48)) + 25, 'label', 'middle');
+      if (!isNeg) html += text(policyLabel, x(48), y(policyBenefit(48)) - 14, 'label', 'middle');
+      if (areaQ2 - areaQ1 > 0.5) html += text('remaining / new welfare loss', x(midQ), y((topFn(midQ) + botFn(midQ)) / 2) - 8, 'small-label');
+
+      svg.innerHTML = html;
+
+      const caseName = isNeg ? 'Negative externality' : 'Positive externality';
+      const gapName = isNeg ? 'external cost' : 'external benefit';
+      const qDirection = isNeg ? 'over-consumption / over-production' : 'under-consumption / under-production';
+      caseNote.innerHTML = `<b>Case:</b> ${caseName}<br><br>Production and consumption externalities can be analysed using the same graph. The free market equilibrium is <b>Qp</b>, where <b>MPB = MPC</b>. The externality causes <b>${qDirection}</b>.`;
+      policyNote.innerHTML = `<b>Policy:</b> ${isNeg ? 'Tax' : 'Subsidy'}<br><br>The ideal ${instrument} should be equal to the ${gapName}. This moves output from <b>Qp</b> towards the socially optimal quantity <b>Qs</b>.`;
+      evalNote.innerHTML = `<b>Evaluation:</b><br><br>Externality gap = <b>${g}</b>. Policy strength = <b>${pol}</b>.<br>Qp = <b>${privEq.q.toFixed(1)}</b>, Qs = <b>${socEq.q.toFixed(1)}</b>, Q policy = <b>${polEq.q.toFixed(1)}</b>.`;
+    }
+
+    render();
+  </script>
+</body>
+</html>
